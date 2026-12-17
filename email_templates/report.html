@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#eaf0f8;font-family:Segoe UI,Arial,sans-serif;color:#10203c">
+<table role="presentation" width="100%" style="max-width:600px;margin:auto;background:#fff;border-collapse:collapse">
+<tr><td style="background:#0b1b3a;color:#fff;padding:24px">
+<h1 style="margin:0">Weather Briefing</h1><p>$city · $observed</p>
+<img src="https://openweathermap.org/img/wn/$icon@2x.png" alt="$condition" width="80">
+<div style="font-size:36px">$temp °C</div><div>$condition</div></td></tr>
+<tr><td style="padding:20px"><h3>Observed conditions</h3>
+<table width="100%" cellpadding="6">$facts</table>
+<h3>Forecast: next 24 hours</h3>
+<table width="100%" cellpadding="6" style="text-align:left"><tr><th>Time</th><th>Sky</th><th>Temp</th><th>Rain</th></tr>$rows</table>
+<h3>Travel, activities and summary</h3><p style="line-height:1.6">$summary</p>
+<p style="font-size:12px;color:#667">Analysis: $source. Weather data: OpenWeather.</p></td></tr></table></body></html>

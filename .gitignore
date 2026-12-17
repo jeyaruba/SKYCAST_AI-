@@ -1,0 +1,6 @@
+.env
+.streamlit/secrets.toml
+schedule.json
+__pycache__/
+.venv/
+.pytest_cache/
