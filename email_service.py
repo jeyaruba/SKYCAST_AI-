@@ -7,73 +7,95 @@ from email.message import EmailMessage
 from html import escape
 from pathlib import Path
 from string import Template
+
 import config
+
 
 TEMPLATE = Path(__file__).parent / "email_templates" / "report.html"
 
 
 def valid_email(address: str) -> bool:
-    return bool(re.fullmatch(
-        r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+",
-        address or ""
-    ))
+    return bool(
+        re.fullmatch(
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+",
+            address or ""
+        )
+    )
 
 
 def render_news(articles):
-    if not articles:
-        return "<p>No news available today.</p>"
+    """Convert news articles into safe HTML."""
 
-    items = ""
+    if not articles:
+        return "<p>No news available.</p>"
+
+    html = ""
 
     for article in articles:
         title = escape(article.get("title", ""))
         description = escape(article.get("description", ""))
         source = escape(article.get("source", ""))
-        url = escape(article.get("url", ""), quote=True)
+        url = article.get("url", "")
 
-        items += f"""
-        <div style="padding:10px 0;border-bottom:1px solid #ddd">
-            <b><a href="{url}">{title}</a></b>
-            <p>{description}</p>
-            <small>{source}</small>
-        </div>
-        """
+        if url.startswith(("https://", "http://")):
+            html += f"""
+            <div style="margin-bottom:15px;">
+                <b>
+                    <a href="{escape(url, quote=True)}">
+                        {title}
+                    </a>
+                </b>
+                <p>{description}</p>
+                <small>{source}</small>
+            </div>
+            """
 
-    return items
+    return html or "<p>No news available.</p>"
 
 
 def build_html(data: dict) -> str:
-    c, a, steps = (
-        data["current"],
-        data["air"],
-        data["forecast"]["next_24h"]
-    )
+    """Build the complete weather and news HTML report."""
+
+    c = data["current"]
+    a = data["air"]
+    steps = data["forecast"]["next_24h"]
 
     facts = {
         "Feels like": f"{c['feels_like']} °C",
         "Humidity": f"{c['humidity']}%",
         "Wind": f"{c['wind_kmh']} km/h",
         "AQI (1-5)": f"{a['aqi'] or 'N/A'} ({a['category']})",
-        "Rain probability (forecast, 24 h peak)":
+        "Rain probability (forecast, 24 h peak)": (
             f"{max(s['rain_pct'] for s in steps)}%"
+        )
     }
 
     fact_rows = "".join(
-        f"<tr><td>{k}</td><td><b>{escape(v)}</b></td></tr>"
+        f"<tr><td>{escape(k)}</td><td><b>{escape(v)}</b></td></tr>"
         for k, v in facts.items()
     )
 
     rows = "".join(
-        f"<tr><td>{escape(s['time'])}</td>"
-        f"<td><img src='https://openweathermap.org/img/wn/{s['icon']}.png' "
-        f"width='30' alt=''>{escape(s['condition'])}</td>"
-        f"<td>{s['temp']} °C</td><td>{s['rain_pct']}%</td></tr>"
+        f"""
+        <tr>
+            <td>{escape(s['time'])}</td>
+            <td>
+                <img src="https://openweathermap.org/img/wn/{escape(s['icon'], quote=True)}.png"
+                     width="30" alt="">
+                {escape(s['condition'])}
+            </td>
+            <td>{s['temp']} °C</td>
+            <td>{s['rain_pct']}%</td>
+        </tr>
+        """
         for s in steps
     )
 
     news = data.get("news", {})
 
-    return Template(TEMPLATE.read_text(encoding="utf-8")).substitute(
+    return Template(
+        TEMPLATE.read_text(encoding="utf-8")
+    ).substitute(
         city=escape(f"{c['city']}, {c['country']}"),
         observed=escape(c["observed"]),
         icon=escape(c["icon"]),
@@ -83,6 +105,7 @@ def build_html(data: dict) -> str:
         rows=rows,
         source=escape(data["source"]),
         summary=escape(data["summary"]).replace("\n", "<br>"),
+
         india_news=render_news(news.get("india", [])),
         world_news=render_news(news.get("world", [])),
         technology_news=render_news(news.get("technology", []))
@@ -90,6 +113,8 @@ def build_html(data: dict) -> str:
 
 
 def send_email(recipient: str, subject: str, html: str) -> None:
+    """Send the HTML report through Gmail SMTP."""
+
     if not valid_email(recipient):
         raise ValueError("Invalid email address.")
 
@@ -97,9 +122,14 @@ def send_email(recipient: str, subject: str, html: str) -> None:
     password = config.require("GMAIL_APP_PASSWORD").replace(" ", "")
 
     msg = EmailMessage()
-    msg["From"], msg["To"] = sender, recipient
+    msg["From"] = sender
+    msg["To"] = recipient
     msg["Subject"] = subject.replace("\n", " ")
-    msg.set_content("Open this message in an HTML-capable email app.")
+
+    msg.set_content(
+        "Open this message in an HTML-capable email app."
+    )
+
     msg.add_alternative(html, subtype="html")
 
     try:
