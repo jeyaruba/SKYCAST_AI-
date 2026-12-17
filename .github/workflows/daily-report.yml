@@ -19,3 +19,4 @@ jobs:
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           REPORT_CITY: ${{ secrets.REPORT_CITY }}
           REPORT_RECIPIENT: ${{ secrets.REPORT_RECIPIENT }}
+          GNEWS_API_KEY: ${{ secrets.GNEWS_API_KEY }}
